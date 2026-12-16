@@ -1,0 +1,6 @@
+{
+  "name": "مِحور 90 — Mehwar 90",
+  "description": "نظام تشغيل يومي لإدارة تحدي 90 يوم للارتقاء الشامل بالروحانيات، الجيم والزيادة العضلية، المذاكرة المهنية، والنوم المنتظم.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

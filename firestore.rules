@@ -1,0 +1,373 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTime(val) {
+      return val is string && val.size() == 5 && val.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function parentWorkspaceExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprints (Anti-Update-Gap)
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'startDate', 'currentChallengeDay', 'baseStreaks',
+          'gymDays', 'startingWeightKg', 'targetWeeklyGainKg', 'weeklySoulMealBudget',
+          'quranCurrentPage', 'personalDuas', 'prayerTimes', 'workSchedule',
+          'calendarUrl', 'notifications', 'careerTrack', 'gymTemplates',
+          'onboardingCompleted', 'isDemoData', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'startDate', 'currentChallengeDay', 'baseStreaks',
+          'gymDays', 'startingWeightKg', 'targetWeeklyGainKg', 'weeklySoulMealBudget',
+          'quranCurrentPage', 'personalDuas', 'prayerTimes', 'workSchedule',
+          'calendarUrl', 'notifications', 'careerTrack', 'gymTemplates',
+          'onboardingCompleted', 'isDemoData', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidDateKey(data.startDate)
+        && data.currentChallengeDay is int && data.currentChallengeDay >= 1 && data.currentChallengeDay <= 90
+        && data.baseStreaks is map
+        && data.gymDays is list && data.gymDays.size() <= 7 && (data.gymDays.size() == 0 || data.gymDays[0] is int)
+        && data.startingWeightKg is number && data.startingWeightKg >= 30 && data.startingWeightKg <= 250
+        && data.targetWeeklyGainKg is number && data.targetWeeklyGainKg >= -2 && data.targetWeeklyGainKg <= 2
+        && data.weeklySoulMealBudget is int && data.weeklySoulMealBudget >= 0 && data.weeklySoulMealBudget <= 7
+        && data.quranCurrentPage is int && data.quranCurrentPage >= 1 && data.quranCurrentPage <= 604
+        && data.personalDuas is list && data.personalDuas.size() <= 30 && (data.personalDuas.size() == 0 || data.personalDuas[0] is string)
+        && data.prayerTimes is map
+        && data.workSchedule is map
+        && data.calendarUrl is string && data.calendarUrl.size() <= 500
+        && data.notifications is map
+        && data.careerTrack is map
+        && data.gymTemplates is list && data.gymTemplates.size() <= 8 && (data.gymTemplates.size() == 0 || data.gymTemplates[0] is map)
+        && data.onboardingCompleted is bool
+        && data.isDemoData is bool
+        && data.theme in ['dark', 'light']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'challengeDay', 'minimumMode', 'prayers',
+          'morningAdhkar', 'eveningAdhkar', 'quranPagesRead', 'coldShower',
+          'nutrition', 'workoutCompleted', 'studyMinutes', 'studySessionsCount',
+          'sleepOnTime', 'workFocusCompleted', 'urgeVictories', 'hadSlip',
+          'characterReview', 'completedBlocks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'challengeDay', 'minimumMode', 'isGymDayOverride',
+          'prayers', 'morningAdhkar', 'eveningAdhkar', 'quranPagesRead', 'coldShower',
+          'nutrition', 'workoutCompleted', 'studyMinutes', 'studySessionsCount',
+          'sleepOnTime', 'workFocusCompleted', 'urgeVictories', 'hadSlip',
+          'characterReview', 'completedBlocks', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.date == dateKey
+        && isValidDateKey(data.date)
+        && data.challengeDay is int && data.challengeDay >= 1 && data.challengeDay <= 90
+        && data.minimumMode is bool
+        && (!('isGymDayOverride' in data) || data.isGymDayOverride is bool)
+        && data.prayers is map
+        && data.morningAdhkar is bool
+        && data.eveningAdhkar is bool
+        && data.quranPagesRead is number && data.quranPagesRead >= 0 && data.quranPagesRead <= 604
+        && data.coldShower is bool
+        && data.nutrition is map
+        && data.workoutCompleted is bool
+        && data.studyMinutes is int && data.studyMinutes >= 0 && data.studyMinutes <= 1440
+        && data.studySessionsCount is int && data.studySessionsCount >= 0 && data.studySessionsCount <= 50
+        && data.sleepOnTime is bool
+        && data.workFocusCompleted is bool
+        && data.urgeVictories is int && data.urgeVictories >= 0 && data.urgeVictories <= 100
+        && data.hadSlip is bool
+        && data.characterReview is map
+        && data.completedBlocks is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'title', 'estimatedMinutes', 'actualMinutes',
+          'status', 'startedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'title', 'estimatedMinutes', 'actualMinutes',
+          'status', 'startedAt', 'completedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidDateKey(data.date)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 480
+        && data.actualMinutes is int && data.actualMinutes >= 0 && data.actualMinutes <= 600
+        && data.status in ['active', 'paused', 'completed']
+        && data.startedAt is string && data.startedAt.size() >= 1 && data.startedAt.size() <= 40
+        && (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeeting(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'title', 'startTime', 'durationMinutes',
+          'meetingUrl', 'note', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'title', 'startTime', 'durationMinutes',
+          'meetingUrl', 'note', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidDateKey(data.date)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidTime(data.startTime)
+        && data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 480
+        && data.meetingUrl is string && data.meetingUrl.size() <= 500
+        && data.note is string && data.note.size() <= 400
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeightEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'weightKg', 'note', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'weightKg', 'note', 'createdAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidDateKey(data.date)
+        && data.weightKg is number && data.weightKg >= 30 && data.weightKg <= 250
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSoulMeal(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'weekKey', 'mealName', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'weekKey', 'mealName', 'createdAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidDateKey(data.date)
+        && isValidDateKey(data.weekKey)
+        && data.mealName is string && data.mealName.size() >= 1 && data.mealName.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWeeklyRecharge(data, userId, weekKey) {
+      return data.keys().hasAll(['ownerId', 'weekKey', 'date', 'activity', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'weekKey', 'date', 'activity', 'completed', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.weekKey == weekKey
+        && isValidDateKey(data.weekKey)
+        && isValidDateKey(data.date)
+        && data.activity is string && data.activity.size() >= 1 && data.activity.size() <= 200
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: /users/{userId} (Private Workspace)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'startDate', 'currentChallengeDay', 'baseStreaks', 'gymDays',
+          'startingWeightKg', 'targetWeeklyGainKg', 'weeklySoulMealBudget',
+          'quranCurrentPage', 'personalDuas', 'prayerTimes', 'workSchedule',
+          'calendarUrl', 'notifications', 'careerTrack', 'gymTemplates',
+          'onboardingCompleted', 'isDemoData', 'theme', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Subcollection 1: /users/{userId}/dailyLogs/{dateKey}
+      match /dailyLogs/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidDailyLog(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'challengeDay', 'minimumMode', 'isGymDayOverride', 'prayers',
+            'morningAdhkar', 'eveningAdhkar', 'quranPagesRead', 'coldShower',
+            'nutrition', 'workoutCompleted', 'studyMinutes', 'studySessionsCount',
+            'sleepOnTime', 'workFocusCompleted', 'urgeVictories', 'hadSlip',
+            'characterReview', 'completedBlocks', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateKey(dateKey);
+      }
+
+      // Subcollection 2: /users/{userId}/workTasks/{taskId}
+      match /workTasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidWorkTask(incoming(), userId)
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidWorkTask(incoming(), userId)
+          && existing().status != 'completed'
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().status in ['active', 'paused']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actualMinutes', 'startedAt', 'updatedAt'])) ||
+            (incoming().status == 'completed'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actualMinutes', 'completedAt', 'updatedAt']))
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId);
+      }
+
+      // Subcollection 3: /users/{userId}/meetings/{meetingId}
+      match /meetings/{meetingId} {
+        allow get: if isValidId(userId) && isValidId(meetingId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(meetingId)
+          && isValidMeeting(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(meetingId)
+          && isValidMeeting(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['date', 'title', 'startTime', 'durationMinutes', 'meetingUrl', 'note', 'completed', 'updatedAt'])
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(meetingId);
+      }
+
+      // Subcollection 4: /users/{userId}/weightEntries/{entryId}
+      match /weightEntries/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(entryId)
+          && isValidWeightEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+
+      // Subcollection 5: /users/{userId}/soulMeals/{mealId}
+      match /soulMeals/{mealId} {
+        allow get: if isValidId(userId) && isValidId(mealId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(mealId)
+          && isValidSoulMeal(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(mealId);
+      }
+
+      // Subcollection 6: /users/{userId}/weeklyRecharges/{weekKey}
+      match /weeklyRecharges/{weekKey} {
+        allow get: if isValidId(userId) && isValidDateKey(weekKey) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(weekKey)
+          && isValidWeeklyRecharge(incoming(), userId, weekKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(weekKey)
+          && isValidWeeklyRecharge(incoming(), userId, weekKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().weekKey == existing().weekKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'activity', 'completed', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidDateKey(weekKey);
+      }
+    }
+  }
+}

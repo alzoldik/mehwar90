@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private user workspace storing Mehwar 90 profile, streaks, dynamic prayer configuration, work schedule, calendar URL, career track, and gym templates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "startDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "currentChallengeDay": { "type": "integer" },
+        "baseStreaks": { "type": "object" },
+        "gymDays": { "type": "array" },
+        "startingWeightKg": { "type": "number" },
+        "targetWeeklyGainKg": { "type": "number" },
+        "weeklySoulMealBudget": { "type": "integer" },
+        "quranCurrentPage": { "type": "integer" },
+        "personalDuas": { "type": "array" },
+        "prayerTimes": { "type": "object" },
+        "workSchedule": { "type": "object" },
+        "calendarUrl": { "type": "string", "maxLength": 500 },
+        "notifications": { "type": "object" },
+        "careerTrack": { "type": "object" },
+        "gymTemplates": { "type": "array" },
+        "onboardingCompleted": { "type": "boolean" },
+        "isDemoData": { "type": "boolean" },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "startDate",
+        "currentChallengeDay",
+        "baseStreaks",
+        "gymDays",
+        "startingWeightKg",
+        "targetWeeklyGainKg",
+        "weeklySoulMealBudget",
+        "quranCurrentPage",
+        "personalDuas",
+        "prayerTimes",
+        "workSchedule",
+        "calendarUrl",
+        "notifications",
+        "careerTrack",
+        "gymTemplates",
+        "onboardingCompleted",
+        "isDemoData",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Single day habit, prayer, nutrition, study, sleep, and character review log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "challengeDay": { "type": "integer" },
+        "minimumMode": { "type": "boolean" },
+        "isGymDayOverride": { "type": "boolean" },
+        "prayers": { "type": "object" },
+        "morningAdhkar": { "type": "boolean" },
+        "eveningAdhkar": { "type": "boolean" },
+        "quranPagesRead": { "type": "number" },
+        "coldShower": { "type": "boolean" },
+        "nutrition": { "type": "object" },
+        "workoutCompleted": { "type": "boolean" },
+        "studyMinutes": { "type": "integer" },
+        "studySessionsCount": { "type": "integer" },
+        "sleepOnTime": { "type": "boolean" },
+        "workFocusCompleted": { "type": "boolean" },
+        "urgeVictories": { "type": "integer" },
+        "hadSlip": { "type": "boolean" },
+        "characterReview": { "type": "object" },
+        "completedBlocks": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "challengeDay",
+        "minimumMode",
+        "prayers",
+        "morningAdhkar",
+        "eveningAdhkar",
+        "quranPagesRead",
+        "coldShower",
+        "nutrition",
+        "workoutCompleted",
+        "studyMinutes",
+        "studySessionsCount",
+        "sleepOnTime",
+        "workFocusCompleted",
+        "urgeVictories",
+        "hadSlip",
+        "characterReview",
+        "completedBlocks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkTask": {
+      "title": "WorkTask",
+      "description": "Work Focus task with title, estimation minutes, actual tracked minutes, and status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "estimatedMinutes": { "type": "integer" },
+        "actualMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "paused", "completed"] },
+        "startedAt": { "type": "string", "maxLength": 40 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "title",
+        "estimatedMinutes",
+        "actualMinutes",
+        "status",
+        "startedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarMeeting": {
+      "title": "CalendarMeeting",
+      "description": "User scheduled meeting with date, start time, duration, and meeting link.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "startTime": { "type": "string", "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "durationMinutes": { "type": "integer" },
+        "meetingUrl": { "type": "string", "maxLength": 500 },
+        "note": { "type": "string", "maxLength": 400 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "title",
+        "startTime",
+        "durationMinutes",
+        "meetingUrl",
+        "note",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeightEntry": {
+      "title": "WeightEntry",
+      "description": "Weekly Friday morning fasting weigh-in record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "weightKg": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "weightKg", "note", "createdAt"]
+    },
+    "SoulMealEntry": {
+      "title": "SoulMealEntry",
+      "description": "Guilt-free weekly flexible soul meal record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "weekKey": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "mealName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "weekKey", "mealName", "createdAt"]
+    },
+    "WeeklyRechargeEntry": {
+      "title": "WeeklyRechargeEntry",
+      "description": "Weekly calm recharge activity record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekKey": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "activity": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "weekKey", "date", "activity", "completed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Owner-only private user workspace document."
+    },
+    "/users/{userId}/dailyLogs/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Daily habit, spiritual, gym, nutrition, and sleep logs scoped to owner."
+    },
+    "/users/{userId}/workTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WorkTask" },
+      "description": "Work Focus tasks with estimations and actual tracked minutes."
+    },
+    "/users/{userId}/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/CalendarMeeting" },
+      "description": "Calendar meetings and video links scoped to owner."
+    },
+    "/users/{userId}/weightEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/WeightEntry" },
+      "description": "Friday morning weigh-in history scoped to owner."
+    },
+    "/users/{userId}/soulMeals/{mealId}": {
+      "schema": { "$ref": "#/entities/SoulMealEntry" },
+      "description": "Weekly flexible soul meals scoped to owner."
+    },
+    "/users/{userId}/weeklyRecharges/{weekKey}": {
+      "schema": { "$ref": "#/entities/WeeklyRechargeEntry" },
+      "description": "Weekly psychological recharge activities scoped to owner."
+    }
+  }
+}
